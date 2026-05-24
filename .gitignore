@@ -1,0 +1,4 @@
+bin/
+.env
+grafana-cookies.txt
+*.test
