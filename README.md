@@ -136,3 +136,7 @@ make test
 
 All tests are offline — `httptest` fakes stand in for both Grafana and the
 per-datasource Prometheus proxy.
+
+## License
+
+[MIT](LICENSE) © 2026 Wito Chandra
