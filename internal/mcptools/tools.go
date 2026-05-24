@@ -11,11 +11,11 @@ import (
 	"github.com/mark3labs/mcp-go/mcp"
 	"github.com/mark3labs/mcp-go/server"
 
-	"github.com/witochandra/ai-agent/grafana-mcp/internal/prom"
+	"github.com/witochandra/grafana-cookie-mcp/internal/prom"
 )
 
-// Limits used by the range and series tools. Mirror the parent ai-agent
-// defaults so output stays within sensible token bounds.
+// Limits used by the range and series tools. Tuned to keep tool output
+// within sensible token bounds for an MCP client's context window.
 const (
 	defaultMaxRangePoints  = 500
 	defaultMaxRangeSeries  = 20

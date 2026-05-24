@@ -1,11 +1,26 @@
-# grafana-mcp
+# grafana-cookie-mcp
 
-An MCP (Model Context Protocol) server that exposes a Grafana-backed Prometheus
-stack to MCP clients (Cursor, Claude Desktop, Continue, ...) over stdio.
+A stdio MCP server that proxies PromQL through Grafana using your browser's
+`cookies.txt` — no service-account token required.
 
-It speaks the standard PromQL HTTP API via Grafana's `/api/datasources/uid/<uid>/resources/api/v1/*`
-proxy, authenticating with the same browser session cookies you already use to
-view dashboards. No service-account token needed.
+It exposes a Grafana-backed Prometheus stack to MCP clients (Cursor, Claude
+Desktop, Continue, ...) over stdio, speaking the standard PromQL HTTP API via
+Grafana's `/api/datasources/uid/<uid>/resources/api/v1/*` proxy and
+authenticating with the same browser session cookies you already use to view
+dashboards.
+
+### Why not [`grafana/mcp-grafana`](https://github.com/grafana/mcp-grafana)?
+
+The official server is excellent but defaults to a Grafana service-account
+token and exposes the broader Grafana surface (dashboards, alerts, incidents,
+OnCall, …). `grafana-cookie-mcp` is intentionally narrower:
+
+- **Cookie-first auth.** Reuse the session you already have in your browser —
+  useful when your Grafana sits behind oauth2-proxy / SSO and creating a
+  service account is more friction than it's worth.
+- **PromQL-scoped.** Just the seven Prometheus query tools below; nothing else
+  to audit.
+- **Stdio only.** Designed to be launched as a subprocess by an MCP client.
 
 ## Tools exposed
 
@@ -24,7 +39,7 @@ view dashboards. No service-account token needed.
 Requires Go 1.25+.
 
 ```bash
-make build          # builds ./bin/grafana-mcp
+make build          # builds ./bin/grafana-cookie-mcp
 ```
 
 ## Configure
@@ -65,7 +80,7 @@ Drop into `~/.cursor/mcp.json` (or your workspace's `.cursor/mcp.json`):
 {
   "mcpServers": {
     "grafana": {
-      "command": "/absolute/path/to/grafana-mcp/bin/grafana-mcp",
+      "command": "/absolute/path/to/grafana-cookie-mcp/bin/grafana-cookie-mcp",
       "env": {
         "GRAFANA_URL": "https://grafana.example.com",
         "GRAFANA_COOKIES_FILE": "/absolute/path/to/grafana-cookies.txt",

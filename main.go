@@ -1,4 +1,4 @@
-// Command grafana-mcp is an MCP (Model Context Protocol) server that
+// Command grafana-cookie-mcp is an MCP (Model Context Protocol) server that
 // exposes Prometheus query tools backed by a Grafana session cookie.
 // It speaks the JSON-RPC MCP protocol over stdin/stdout (stdio
 // transport) so MCP clients like Cursor can launch it as a subprocess
@@ -27,10 +27,10 @@ import (
 	"github.com/joho/godotenv"
 	"github.com/mark3labs/mcp-go/server"
 
-	"github.com/witochandra/ai-agent/grafana-mcp/internal/config"
-	"github.com/witochandra/ai-agent/grafana-mcp/internal/grafana"
-	"github.com/witochandra/ai-agent/grafana-mcp/internal/mcptools"
-	"github.com/witochandra/ai-agent/grafana-mcp/internal/prom"
+	"github.com/witochandra/grafana-cookie-mcp/internal/config"
+	"github.com/witochandra/grafana-cookie-mcp/internal/grafana"
+	"github.com/witochandra/grafana-cookie-mcp/internal/mcptools"
+	"github.com/witochandra/grafana-cookie-mcp/internal/prom"
 )
 
 // version is stamped onto the MCP handshake so clients can show what
@@ -96,10 +96,10 @@ func run() error {
 		return err
 	}
 
-	log.Printf("grafana-mcp %s ready  grafana=%s  datasources=%d", version, cfg.URL.Host, registry.Len())
+	log.Printf("grafana-cookie-mcp %s ready  grafana=%s  datasources=%d", version, cfg.URL.Host, registry.Len())
 
 	srv := server.NewMCPServer(
-		"grafana-mcp",
+		"grafana-cookie-mcp",
 		version,
 		server.WithToolCapabilities(true),
 		server.WithRecovery(),

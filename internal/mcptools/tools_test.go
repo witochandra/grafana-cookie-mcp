@@ -15,8 +15,8 @@ import (
 	"github.com/mark3labs/mcp-go/mcp"
 	"github.com/mark3labs/mcp-go/server"
 
-	"github.com/witochandra/ai-agent/grafana-mcp/internal/grafana"
-	"github.com/witochandra/ai-agent/grafana-mcp/internal/prom"
+	"github.com/witochandra/grafana-cookie-mcp/internal/grafana"
+	"github.com/witochandra/grafana-cookie-mcp/internal/prom"
 )
 
 // setup spins up a fake Grafana that serves /api/datasources plus the

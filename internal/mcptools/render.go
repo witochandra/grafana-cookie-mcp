@@ -1,8 +1,8 @@
 // Package mcptools wires the seven Prometheus query tools onto an
 // mcp-go *server.MCPServer. Each Register* function builds the tool's
 // JSON schema, the matching handler, and its result renderer. Output
-// formatting mirrors the parent ai-agent's CLI tools so prompts that
-// already work there work here verbatim.
+// is formatted as compact, LLM-friendly text so an MCP client can show
+// the result to the model with minimal post-processing.
 package mcptools
 
 import (
@@ -14,7 +14,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/witochandra/ai-agent/grafana-mcp/internal/prom"
+	"github.com/witochandra/grafana-cookie-mcp/internal/prom"
 )
 
 // resolveClient validates the datasource argument and returns the

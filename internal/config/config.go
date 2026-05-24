@@ -1,8 +1,7 @@
 // Package config loads and validates the runtime configuration for the
-// grafana-mcp server. The server only supports Grafana cookie auth, so the
-// surface here is a strict subset of the parent ai-agent's config: just
-// the GRAFANA_* and PROM_* knobs needed to talk to Grafana and Prometheus
-// through the datasource-proxy API.
+// grafana-cookie-mcp server. The server only supports Grafana cookie auth,
+// so the surface here is a small set of GRAFANA_* and PROM_* knobs needed
+// to talk to Grafana and Prometheus through the datasource-proxy API.
 package config
 
 import (

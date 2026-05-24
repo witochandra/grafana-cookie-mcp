@@ -1,4 +1,4 @@
-module github.com/witochandra/ai-agent/grafana-mcp
+module github.com/witochandra/grafana-cookie-mcp
 
 go 1.25.5
 

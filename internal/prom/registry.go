@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/witochandra/ai-agent/grafana-mcp/internal/grafana"
+	"github.com/witochandra/grafana-cookie-mcp/internal/grafana"
 )
 
 // Registry is the lookup table the MCP tools use to resolve a datasource

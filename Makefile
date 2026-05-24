@@ -3,9 +3,9 @@
 help: ## Show this help.
 	@awk 'BEGIN {FS = ":.*##"; printf "Usage: make <target>\n\nTargets:\n"} /^[a-zA-Z_-]+:.*?##/ { printf "  %-14s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
 
-build: ## Build the grafana-mcp binary into ./bin.
+build: ## Build the grafana-cookie-mcp binary into ./bin.
 	@mkdir -p bin
-	go build -o bin/grafana-mcp .
+	go build -o bin/grafana-cookie-mcp .
 
 run: ## Run the MCP server in stdio mode (loads .env automatically).
 	go run .
