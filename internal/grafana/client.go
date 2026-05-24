@@ -79,7 +79,7 @@ func NewHTTPClient(jar http.CookieJar, timeout time.Duration) *http.Client {
 // NewClient constructs a Client from a pre-parsed URL. The URL is assumed
 // to already have a scheme and host (config.Load enforces that). The
 // http.Client must already have its cookie Jar populated (typically via
-// NewHTTPClient on a LoadCookieJar result). The orgID, when non-empty, is
+// NewHTTPClient on a NewCookieJar result). The orgID, when non-empty, is
 // sent as the X-Grafana-Org-Id header on every request — required by
 // multi-org Grafana installs that don't auto-pin the cookie's "currently
 // using" org.

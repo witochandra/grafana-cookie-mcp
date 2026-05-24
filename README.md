@@ -1,7 +1,7 @@
 # grafana-cookie-mcp
 
 A stdio MCP server that proxies PromQL through Grafana using your browser's
-`cookies.txt` — no service-account token required.
+`Cookie:` header — no service-account token required.
 
 It exposes a Grafana-backed Prometheus stack to MCP clients (Cursor, Claude
 Desktop, Continue, ...) over stdio, speaking the standard PromQL HTTP API via
@@ -46,31 +46,38 @@ make build          # builds ./bin/grafana-cookie-mcp
 
 The server reads its configuration from environment variables (or a `.env`
 file in its working directory). At minimum you need `GRAFANA_URL` and
-`GRAFANA_COOKIES_FILE`.
+`GRAFANA_COOKIE`.
 
 | Var | Default | Notes |
 | --- | --- | --- |
 | `GRAFANA_URL` | _required_ | Grafana base URL with scheme. Sub-paths (e.g. `/graph`) are preserved. |
-| `GRAFANA_COOKIES_FILE` | _required_ | Path to a Netscape-format `cookies.txt` exported from your browser. `chmod 600` it. |
+| `GRAFANA_COOKIE` | _required_ | Raw `Cookie:` request header copied from your browser's DevTools. Includes every cookie Grafana needs (oauth2-proxy chunks, `grafana_session`, etc.). |
 | `GRAFANA_ORG_ID` | — | Optional `X-Grafana-Org-Id` header value. |
 | `GRAFANA_DATASOURCE_INCLUDE` | — | Optional comma-separated globs (`*` only) that datasource names must match. |
 | `GRAFANA_DATASOURCE_EXCLUDE` | — | Optional comma-separated globs to drop. |
 | `PROM_TIMEOUT` | `30s` | Per-request timeout for Prometheus calls. |
 | `PROM_DEFAULT_RANGE` | `1h` | Default lookback for `promql_range_query` when `start` is omitted. |
 
-### Exporting cookies.txt
+### Getting your cookie value
 
-Use an open-source exporter (closed-source cookie tools are a known credential
-theft vector):
+No browser extension required — copy the live `Cookie:` request header
+straight from DevTools:
 
-- Firefox: [`cookies.txt` by Lennon Hill](https://addons.mozilla.org/firefox/addon/cookies-txt/)
-- Chrome / Brave: `Get cookies.txt LOCALLY`
+1. Open Grafana in your browser, signed in.
+2. Open DevTools (`F12` or `Ctrl+Shift+I` / `Cmd+Opt+I`) and go to the
+   **Network** panel.
+3. Reload the page so requests appear, then click any `/api/...` row.
+4. In the request's **Headers** tab, find the **`Cookie`** request header.
+5. Right-click the value and **Copy value** (or select-all and copy).
+6. Paste it as `GRAFANA_COOKIE` in your `.env` or `mcp.json`. Wrap in
+   single quotes — cookie values commonly contain `;`, `=`, and spaces.
 
-Visit your Grafana URL while signed in, click the extension, export the
-current site, then `chmod 600 ./grafana-cookies.txt`.
+The pasted string contains every cookie the browser sends to Grafana, so
+oauth2-proxy multi-chunk sessions (`_oauth2_proxy_0`, `_oauth2_proxy_1`,
+…) are handled automatically.
 
 oauth2-proxy sessions typically last 1–24h. When the agent reports
-`grafana session invalid`, re-export the file.
+`grafana session invalid`, re-copy the header and restart the server.
 
 ## Wire into Cursor
 
@@ -83,7 +90,7 @@ Drop into `~/.cursor/mcp.json` (or your workspace's `.cursor/mcp.json`):
       "command": "/absolute/path/to/grafana-cookie-mcp/bin/grafana-cookie-mcp",
       "env": {
         "GRAFANA_URL": "https://grafana.example.com",
-        "GRAFANA_COOKIES_FILE": "/absolute/path/to/grafana-cookies.txt",
+        "GRAFANA_COOKIE": "_oauth2_proxy_0=...; _oauth2_proxy_1=...; grafana_session=...",
         "GRAFANA_ORG_ID": "1"
       }
     }
@@ -115,8 +122,9 @@ watch stderr.
 
 | Symptom | Fix |
 | --- | --- |
-| `grafana session invalid (http 302)` at startup | Cookies expired. Re-export `cookies.txt` from your browser and restart the MCP server. |
-| `no cookies in <file> match host "<grafana host>"` | Wrong cookies file or wrong `GRAFANA_URL`. Confirm the file was exported while on the matching host. |
+| `grafana session invalid (http 302)` at startup | Cookies expired. Re-copy the `Cookie:` header from DevTools (see [Getting your cookie value](#getting-your-cookie-value)) and restart the MCP server. |
+| `GRAFANA_COOKIE is not set` | Set the env var or define it in `.env` / `mcp.json`. |
+| `grafana: parse cookie header` | The value is malformed — make sure you pasted the full header value (single line, `name=value` pairs separated by `; `). |
 | `no Prometheus datasources matched after filtering` | Your `GRAFANA_DATASOURCE_INCLUDE` / `_EXCLUDE` globs filtered everything out, or no datasources of type `prometheus` exist. Loosen the filters. |
 | `unknown datasource "<name>" (available: ...)` from the model | Always start with `list_datasources` so the model uses an exact name. |
 

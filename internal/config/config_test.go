@@ -3,7 +3,6 @@ package config
 import (
 	"errors"
 	"os"
-	"path/filepath"
 	"testing"
 )
 
@@ -14,38 +13,27 @@ func TestLoad_RequiresGrafanaURL(t *testing.T) {
 	}
 }
 
-func TestLoad_RequiresCookiesFile(t *testing.T) {
+func TestLoad_RequiresCookie(t *testing.T) {
 	resetEnv(t)
 	t.Setenv("GRAFANA_URL", "https://grafana.example.com")
-	if _, err := Load(); !errors.Is(err, ErrMissingCookiesFile) {
-		t.Fatalf("err = %v, want ErrMissingCookiesFile", err)
+	if _, err := Load(); !errors.Is(err, ErrMissingCookie) {
+		t.Fatalf("err = %v, want ErrMissingCookie", err)
 	}
 }
 
 func TestLoad_RejectsBadURL(t *testing.T) {
 	resetEnv(t)
-	cookies := writeTempFile(t, "name\tFALSE\t/\tFALSE\t0\tk\tv\n")
 	t.Setenv("GRAFANA_URL", "grafana.example.com")
-	t.Setenv("GRAFANA_COOKIES_FILE", cookies)
+	t.Setenv("GRAFANA_COOKIE", "grafana_session=abc")
 	if _, err := Load(); err == nil {
 		t.Fatal("expected error for URL with no scheme/host")
 	}
 }
 
-func TestLoad_RejectsMissingCookiesFile(t *testing.T) {
-	resetEnv(t)
-	t.Setenv("GRAFANA_URL", "https://grafana.example.com")
-	t.Setenv("GRAFANA_COOKIES_FILE", "/nonexistent/path")
-	if _, err := Load(); err == nil {
-		t.Fatal("expected error for missing cookies file")
-	}
-}
-
 func TestLoad_HappyPath(t *testing.T) {
 	resetEnv(t)
-	cookies := writeTempFile(t, "")
 	t.Setenv("GRAFANA_URL", "https://grafana.example.com/graph")
-	t.Setenv("GRAFANA_COOKIES_FILE", cookies)
+	t.Setenv("GRAFANA_COOKIE", "  _oauth2_proxy_0=aaa; grafana_session=ccc  ")
 	t.Setenv("GRAFANA_ORG_ID", "  7  ")
 	t.Setenv("GRAFANA_DATASOURCE_INCLUDE", " prod-* , staging-orders ")
 	t.Setenv("GRAFANA_DATASOURCE_EXCLUDE", "*-canary")
@@ -59,6 +47,9 @@ func TestLoad_HappyPath(t *testing.T) {
 
 	if got := cfg.URL.String(); got != "https://grafana.example.com/graph" {
 		t.Errorf("URL = %s", got)
+	}
+	if cfg.Cookie != "_oauth2_proxy_0=aaa; grafana_session=ccc" {
+		t.Errorf("Cookie = %q (whitespace not trimmed)", cfg.Cookie)
 	}
 	if cfg.OrgID != "7" {
 		t.Errorf("OrgID = %q (whitespace not trimmed)", cfg.OrgID)
@@ -79,9 +70,8 @@ func TestLoad_HappyPath(t *testing.T) {
 
 func TestLoad_DefaultsApplied(t *testing.T) {
 	resetEnv(t)
-	cookies := writeTempFile(t, "")
 	t.Setenv("GRAFANA_URL", "https://grafana.example.com")
-	t.Setenv("GRAFANA_COOKIES_FILE", cookies)
+	t.Setenv("GRAFANA_COOKIE", "grafana_session=abc")
 
 	cfg, err := Load()
 	if err != nil {
@@ -98,23 +88,13 @@ func TestLoad_DefaultsApplied(t *testing.T) {
 func resetEnv(t *testing.T) {
 	t.Helper()
 	for _, k := range []string{
-		"GRAFANA_URL", "GRAFANA_COOKIES_FILE", "GRAFANA_ORG_ID",
+		"GRAFANA_URL", "GRAFANA_COOKIE", "GRAFANA_ORG_ID",
 		"GRAFANA_DATASOURCE_INCLUDE", "GRAFANA_DATASOURCE_EXCLUDE",
 		"PROM_TIMEOUT", "PROM_DEFAULT_RANGE",
 	} {
 		t.Setenv(k, "")
 		os.Unsetenv(k)
 	}
-}
-
-func writeTempFile(t *testing.T, contents string) string {
-	t.Helper()
-	dir := t.TempDir()
-	p := filepath.Join(dir, "cookies.txt")
-	if err := os.WriteFile(p, []byte(contents), 0o600); err != nil {
-		t.Fatalf("write file: %v", err)
-	}
-	return p
 }
 
 func equalSlice(a, b []string) bool {

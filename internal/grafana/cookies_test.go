@@ -2,61 +2,70 @@ package grafana
 
 import (
 	"net/url"
-	"os"
-	"path/filepath"
 	"testing"
 )
 
-func TestLoadCookieJar_FiltersByHost(t *testing.T) {
-	dir := t.TempDir()
-	p := filepath.Join(dir, "cookies.txt")
-	body := "" +
-		"# Netscape HTTP Cookie File\n" +
-		"grafana.example.com\tFALSE\t/\tFALSE\t0\tsessionid\tabc123\n" +
-		"#HttpOnly_grafana.example.com\tFALSE\t/\tTRUE\t0\t_oauth2_proxy\txyz\n" +
-		"accounts.google.com\tFALSE\t/\tTRUE\t0\tHSID\tdrop\n" +
-		"\n" + // blank line
-		"# comment line\n"
-	if err := os.WriteFile(p, []byte(body), 0o600); err != nil {
-		t.Fatal(err)
+func TestNewCookieJar_ParsesMultipleCookies(t *testing.T) {
+	u, _ := url.Parse("https://grafana.example.com")
+	header := "_oauth2_proxy_0=aaa; _oauth2_proxy_1=bbb; grafana_session=ccc"
+
+	jar, err := NewCookieJar(header, u)
+	if err != nil {
+		t.Fatalf("NewCookieJar: %v", err)
 	}
 
-	u, _ := url.Parse("https://grafana.example.com")
-	jar, err := LoadCookieJar(p, u)
-	if err != nil {
-		t.Fatalf("LoadCookieJar: %v", err)
-	}
-	cookies := jar.Cookies(u)
-	if len(cookies) != 2 {
-		t.Fatalf("want 2 cookies, got %d (%v)", len(cookies), cookies)
-	}
 	got := map[string]string{}
-	for _, c := range cookies {
+	for _, c := range jar.Cookies(u) {
 		got[c.Name] = c.Value
 	}
-	if got["sessionid"] != "abc123" || got["_oauth2_proxy"] != "xyz" {
-		t.Errorf("cookies = %v", got)
+	want := map[string]string{
+		"_oauth2_proxy_0":  "aaa",
+		"_oauth2_proxy_1":  "bbb",
+		"grafana_session":  "ccc",
 	}
-	if _, ok := got["HSID"]; ok {
-		t.Error("Google cookie leaked into Grafana jar")
+	if len(got) != len(want) {
+		t.Fatalf("got %d cookies, want %d (got=%v)", len(got), len(want), got)
 	}
-}
-
-func TestLoadCookieJar_NoMatchingCookies(t *testing.T) {
-	dir := t.TempDir()
-	p := filepath.Join(dir, "cookies.txt")
-	if err := os.WriteFile(p, []byte("accounts.google.com\tFALSE\t/\tTRUE\t0\tHSID\tx\n"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	u, _ := url.Parse("https://grafana.example.com")
-	if _, err := LoadCookieJar(p, u); err == nil {
-		t.Fatal("expected error when no cookies match host")
+	for k, v := range want {
+		if got[k] != v {
+			t.Errorf("cookie %q = %q, want %q", k, got[k], v)
+		}
 	}
 }
 
-func TestLoadCookieJar_FileMissing(t *testing.T) {
+func TestNewCookieJar_QuotedValue(t *testing.T) {
 	u, _ := url.Parse("https://grafana.example.com")
-	if _, err := LoadCookieJar("/no/such/file", u); err == nil {
-		t.Fatal("expected error")
+	// Cookie values are sometimes wrapped in double quotes (RFC 6265). The
+	// parser should strip them and store the raw value.
+	jar, err := NewCookieJar(`grafana_session="abc def"`, u)
+	if err != nil {
+		t.Fatalf("NewCookieJar: %v", err)
+	}
+	cookies := jar.Cookies(u)
+	if len(cookies) != 1 || cookies[0].Name != "grafana_session" || cookies[0].Value != "abc def" {
+		t.Fatalf("cookies = %v", cookies)
+	}
+}
+
+func TestNewCookieJar_EmptyHeaderRejected(t *testing.T) {
+	u, _ := url.Parse("https://grafana.example.com")
+	if _, err := NewCookieJar("   ", u); err == nil {
+		t.Fatal("expected error for empty header")
+	}
+}
+
+func TestNewCookieJar_NilURLRejected(t *testing.T) {
+	if _, err := NewCookieJar("grafana_session=abc", nil); err == nil {
+		t.Fatal("expected error for nil URL")
+	}
+}
+
+func TestNewCookieJar_GarbageRejected(t *testing.T) {
+	u, _ := url.Parse("https://grafana.example.com")
+	// A header with no `name=value` pairs should fail one way or another:
+	// either http.ParseCookie returns an error, or it returns zero cookies
+	// and our "no cookies parsed" guard fires.
+	if _, err := NewCookieJar("not-a-cookie-just-words", u); err == nil {
+		t.Fatal("expected error for garbage input")
 	}
 }

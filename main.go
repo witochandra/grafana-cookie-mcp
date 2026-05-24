@@ -58,8 +58,8 @@ func run() error {
 		switch {
 		case errors.Is(err, config.ErrMissingGrafanaURL):
 			return fmt.Errorf("%w\nSet GRAFANA_URL to your Grafana base URL (see .env.example)", err)
-		case errors.Is(err, config.ErrMissingCookiesFile):
-			return fmt.Errorf("%w\nExport cookies.txt from your browser (see README.md) and set GRAFANA_COOKIES_FILE", err)
+		case errors.Is(err, config.ErrMissingCookie):
+			return fmt.Errorf("%w\nSet GRAFANA_COOKIE to your browser's Cookie header (see README.md)", err)
 		}
 		return err
 	}
@@ -67,7 +67,7 @@ func run() error {
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
 
-	jar, err := grafana.LoadCookieJar(cfg.CookiesFile, cfg.URL)
+	jar, err := grafana.NewCookieJar(cfg.Cookie, cfg.URL)
 	if err != nil {
 		return err
 	}
@@ -84,8 +84,8 @@ func run() error {
 		var ies *grafana.ErrInvalidSession
 		if errors.As(err, &ies) {
 			return fmt.Errorf(
-				"grafana auth failed: %w\nrefresh %s from your browser (see README.md)",
-				err, cfg.CookiesFile,
+				"grafana auth failed: %w\nrefresh GRAFANA_COOKIE from your browser (see README.md)",
+				err,
 			)
 		}
 		return fmt.Errorf("grafana auth: %w", err)

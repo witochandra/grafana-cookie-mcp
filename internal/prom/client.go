@@ -42,7 +42,7 @@ type ClientOptions struct {
 
 // NewClient builds a Client from already-validated options. Token-based
 // auth is intentionally absent: this MCP server only authenticates via
-// the shared http.Client.Jar populated from a Grafana cookies.txt.
+// the shared http.Client.Jar populated from the GRAFANA_COOKIE header.
 func NewClient(opts ClientOptions) (*Client, error) {
 	if strings.TrimSpace(opts.Name) == "" {
 		return nil, errors.New("prom: client name is required")

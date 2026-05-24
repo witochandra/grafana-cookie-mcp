@@ -8,7 +8,6 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
-	"os"
 	"strings"
 	"time"
 
@@ -18,14 +17,14 @@ import (
 // ErrMissingGrafanaURL is returned when GRAFANA_URL is not set.
 var ErrMissingGrafanaURL = errors.New("GRAFANA_URL is not set")
 
-// ErrMissingCookiesFile is returned when GRAFANA_COOKIES_FILE is not set.
-var ErrMissingCookiesFile = errors.New("GRAFANA_COOKIES_FILE is not set")
+// ErrMissingCookie is returned when GRAFANA_COOKIE is not set.
+var ErrMissingCookie = errors.New("GRAFANA_COOKIE is not set")
 
 // Config is the fully-resolved configuration. Every field has been
 // validated by the time Load() returns.
 type Config struct {
 	URL          *url.URL
-	CookiesFile  string
+	Cookie       string
 	OrgID        string
 	DsInclude    []string
 	DsExclude    []string
@@ -37,7 +36,7 @@ type Config struct {
 // raw value types; promoted to Config inside Load().
 type configEnv struct {
 	URL          *url.URL      `env:"GRAFANA_URL"`
-	CookiesFile  string        `env:"GRAFANA_COOKIES_FILE"`
+	Cookie       string        `env:"GRAFANA_COOKIE"`
 	OrgID        string        `env:"GRAFANA_ORG_ID"`
 	DsInclude    []string      `env:"GRAFANA_DATASOURCE_INCLUDE" envSeparator:","`
 	DsExclude    []string      `env:"GRAFANA_DATASOURCE_EXCLUDE" envSeparator:","`
@@ -54,7 +53,7 @@ func Load() (Config, error) {
 		return Config{}, err
 	}
 
-	raw.CookiesFile = strings.TrimSpace(raw.CookiesFile)
+	raw.Cookie = strings.TrimSpace(raw.Cookie)
 	raw.OrgID = strings.TrimSpace(raw.OrgID)
 	raw.DsInclude = trimEach(raw.DsInclude)
 	raw.DsExclude = trimEach(raw.DsExclude)
@@ -65,11 +64,8 @@ func Load() (Config, error) {
 	if raw.URL.Scheme == "" || raw.URL.Host == "" {
 		return Config{}, fmt.Errorf("invalid GRAFANA_URL %q (need scheme and host, e.g. https://grafana.example.com)", raw.URL.String())
 	}
-	if raw.CookiesFile == "" {
-		return Config{}, ErrMissingCookiesFile
-	}
-	if _, err := os.Stat(raw.CookiesFile); err != nil {
-		return Config{}, fmt.Errorf("GRAFANA_COOKIES_FILE %q: %w", raw.CookiesFile, err)
+	if raw.Cookie == "" {
+		return Config{}, ErrMissingCookie
 	}
 	if raw.Timeout <= 0 {
 		return Config{}, fmt.Errorf("PROM_TIMEOUT must be positive, got %s", raw.Timeout)
